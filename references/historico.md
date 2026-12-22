@@ -47,4 +47,21 @@ O card também mudou no meio: virou "Entrevista com aluno", com a capa "Quem tre
   - a cartela leva "Santo Antônio / Santa Lúcia".
 - **Antes de mandar:** quatro renders internos. A revisão pegou o pico, a legenda curta, os cortes de 0,2 s, o indicador escuro, a legenda da piada entrando cedo, o zoom da piada abrindo em vez de fechar e o ponto do quadríceps escorregando.
 - **Resultado:** a 1ª versão enviada foi aprovada ("pode subir") e subiu no card em 21/12, no topo de PARA APROVAÇÃO.
-- **Atenção:** a revisão de IA do card pediu para confirmar a oferta "2 aulas experimentais" com a pessoa da Propulse que cuida dos leads. O aviso ficou no OBS - POSTAGEM.
+
+## P2 de 28/12/2026 a 03/01/2027 (card zdJ9IO4P)
+
+Anúncio de novidades da academia. O roteiro estava em outro card, e o card tinha sido renomeado (o link ainda mostrava a semana e o P antigos). Os textos do anúncio não ficam aqui, porque a skill tem cópia pública.
+
+- **Material:** a pasta NOVIDADES tem nove takes, um ou mais por assunto, com duas pessoas:
+  - a pessoa 1 entra andando e abre o vídeo (C5363), fala com a anilha na mão (C5371) e fecha (C5380, o último take);
+  - a pessoa 2 fala na academia (C5374, o 2º take) e num espaço à luz do dia (C5376).
+- **Escolha dos takes:** o que saiu inteiro. Os outros têm "foi mal", "volta!" e "tá bom essa posição?" no meio.
+- **Coberturas:** três tomadas da pasta TAKES, sem rosto. Aluna no cabo e aluno no unilateral, de costas (C5384 e C5382), e as mãos da profissional no aluno (C5400, com o recorte deixando o rosto dela de fora).
+- **Montagem:**
+  - abre aberto, com ele entrando, e a virada da trilha "Dominion" (Magnific 3380) cai no assunto 1;
+  - um título por assunto e transição em toda troca de take;
+  - no suspense, a trilha abafa e some, e a volta cai na revelação, junto com o título;
+  - fecha com o convite e a cartela com a data;
+  - sem indicador, porque ninguém explica exercício.
+- **Antes de mandar:** três renders internos. A revisão pegou a 1ª palavra de duas frases fora da legenda, o take à luz do dia lilás e estourado, o "ganhou" que era "ganha" e quebras ruins de legenda ("animados para / contar").
+- **Resultado:** a 1ª versão enviada foi aprovada ("aprovado pode subir") e subiu no card em 22/12, no topo de PARA APROVAÇÃO.

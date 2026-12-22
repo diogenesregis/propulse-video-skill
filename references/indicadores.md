@@ -2,6 +2,8 @@
 
 É o recurso que o Diógenes destacou na aprovação: "Quero investir mais nos vídeos da Propulse nesses indicadores que você colocou." O indicador transforma a dica do professor numa aula visual. A imagem para, aparecem pontos verde-menta nas articulações de que ele fala, e cada um entra exatamente na palavra. Sem ícone, sem seta, sem caixa: um ponto, um fio branco fino e o nome.
 
+Ele existe para explicar. Num vídeo em que ninguém fala de exercício (o anúncio de novidades do P2), não entra: seria enfeite.
+
 ## Como o aprovado é feito (P1, 21/12/2026)
 
 - **Quando:** na frase que nomeia as partes do corpo. No P1: "trabalho de arco plantar, ativação desse foot core, estabilização de tornozelo, joelho e quadril. São as três articulações principais…".

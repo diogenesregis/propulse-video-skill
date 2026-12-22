@@ -33,6 +33,18 @@ def sh(cmd, ok=False):
     if r.returncode and not ok: print(r.stderr[-2000:]); raise SystemExit(1)
     return r
 
+def hidrata(arq):
+    """arquivo so na nuvem do OneDrive: a 1a leitura pode dar 'Operation timed out' (P2). Le o comeco e tenta de novo"""
+    import time
+    for k in range(4):
+        try:
+            with open(arq, 'rb') as f: f.read(1 << 20)
+            return
+        except OSError as e:
+            print(f'   {os.path.basename(arq)}: {e.strerror}. Tentando de novo ...', flush=True)
+            subprocess.run(['open', '-a', 'OneDrive']); time.sleep(15)      # o app fecha sozinho as vezes
+    raise SystemExit(f'o OneDrive nao entregou {arq}: abra o app do OneDrive e rode de novo')
+
 def fonte(px, peso):
     from PIL import ImageFont
     f = ImageFont.truetype(FONTE, px)

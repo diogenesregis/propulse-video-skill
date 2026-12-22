@@ -14,6 +14,8 @@ O que ele faz, nessa ordem:
   8. audio: voz limpa -16 LUFS, trilha 16 LU abaixo com a virada na secao VIRADA_NA, abafada nos indicadores, master -14 LUFS
 Opcoes do roteiro (P4): PAUSA_FICA (pausa que fica inteira: o silencio antes da piada), DIVIDE (troca o zoom sem tirar nada),
 ZOOM_EM (fixa o zoom de uma peca: o 1o plano aberto, a piada fechando), INSERE (fala baixa que o Whisper do bruto perdeu).
+Opcoes do roteiro (P2): FALA com varios takes (tomadas.py), ABAFA (suspense: trilha abafada, respiro e volta cheia com impacto),
+TITULOS_EXTRA (titulo sem transicao), VIRADA_EM (a virada da trilha num tempo qualquer, em vez da entrada de uma secao).
 uso: $PY src/monta.py render/v1.mp4"""
 import os, sys, json, math, subprocess, unicodedata, difflib, numpy as np
 from PIL import Image, ImageDraw, ImageFilter
@@ -128,6 +130,7 @@ INDS = []
 for ind in P.INDICADORES:
     d = dict(ind); d['t0'], d['t1'] = saida(ind['inicio']), saida(ind['fim']); INDS.append(d)
 TITULOS = [(tit, t + 0.30, t + 2.9) for (t, tit) in SECOES if tit]
+TITULOS += [(tit, saida(t) + 0.30, saida(t) + 2.9) for (t, tit) in getattr(P, 'TITULOS_EXTRA', [])]   # titulo sem transicao
 def faz_zooms():
     """alterna aberto/medio a cada peca; ZOOM_EM=[(tempo no bruto, zoom)] fixa o zoom da peca que contem o tempo
     (a piada FECHA o quadro) e as pecas de antes alternam a partir dela"""
@@ -400,7 +403,8 @@ def legendas():
     r = json.load(open(FALA_JSON)); orig = []
     for s in r['segments']:
         for w in s.get('words', []):
-            if any(s0 - 0.02 <= w['start'] and w['end'] <= s1 + 0.05 for s0, s1 in P.SEGS):
+            if any(s0 - 0.02 <= (w['start'] + w['end']) / 2 <= s1 + 0.05 for s0, s1 in P.SEGS):   # pelo MEIO: o Whisper
+                # adianta o comeco da frase, e a 1a palavra ("A partir", "E a novidade") sumia da legenda no P2
                 orig.append((w['start'], CORRIGE.get(w['word'].strip(), w['word'].strip())))
     for (ti, pals) in getattr(P, 'INSERE', []):
         orig += [(ti + 0.001 * n, pw) for n, pw in enumerate(pals)]
@@ -419,7 +423,10 @@ def legendas():
             p_ = next((tt[j][1] for j in range(k - 1, -1, -1) if tt[j]), 0.0)
             q_ = next((tt[j][0] for j in range(k + 1, len(tt)) if tt[j]), p_ + 0.3)
             tt[k] = (p_, max(p_ + 0.05, q_))
-    ws = [[a, b, txt] for (a, b), txt in zip(tt, orig)]
+    ws = []
+    for (a, b), txt in zip(tt, orig):                 # o Whisper parte "meio-dia" em "meio" + "-dia": junta sem espaco
+        if txt.startswith('-') and ws: ws[-1][1] = b; ws[-1][2] += txt
+        else: ws.append([a, b, txt])
     blocos, cur = [], []
     for w in ws:
         if cur:
@@ -429,7 +436,7 @@ def legendas():
         cur.append(w)
     blocos.append(cur)
     LIGA = {'a', 'o', 'as', 'os', 'da', 'do', 'das', 'dos', 'de', 'e', 'com', 'que', 'um', 'uma', 'no', 'na', 'pra', 'por', 'em',
-            'essa', 'esse', 'meu', 'seu', 'sua'}
+            'essa', 'esse', 'meu', 'seu', 'sua', 'ao', 'aos', 'nos', 'nas', 'para', 'pelo', 'pela'}
     for k in range(len(blocos) - 1):
         b_, n_ = blocos[k], blocos[k + 1]
         while len(b_) >= 2 and b_[-1][2].lower() in LIGA and len(' '.join(x[2] for x in [b_[-1]] + n_)) <= 20:
@@ -495,6 +502,7 @@ def audio(saida_wav):
     v *= 10 ** ((-16 - lufs(v[:int(T_FALA * SR)])) / 20)
     tv = [t for (t, _x) in SECOES if t > 0.5]
     t_virada = tv[P.VIRADA_NA] if (P.VIRADA is not None and len(tv) > P.VIRADA_NA) else None
+    if P.VIRADA is not None and getattr(P, 'VIRADA_EM', None) is not None: t_virada = saida(P.VIRADA_EM)
     off = (P.VIRADA - t_virada) if t_virada is not None else getattr(P, 'MUSICA_INICIO', 0.0)
     mus = le_wav(f'{E}/{P.MUSICA}', ch=2)
     m = mus[max(0, int(round(off * SR))):].copy()[:N]                     # corte por amostra: a virada cai exata
@@ -506,10 +514,16 @@ def audio(saida_wav):
     t = np.arange(N) / SR
     k = np.zeros(N)
     for d in INDS: k = np.maximum(k, np.clip((t - d['t0'] + 0.05) / 0.35, 0, 1) * np.clip((d['t1'] + 0.10 - t) / 0.25, 0, 1))
-    m = m * (1 - k[:, None]) + mb * k[:, None] * 1.25                      # abafada nos indicadores
+    # suspense (P2): ABAFA = [(inicio, fim, respiro)]. A trilha abafa, quase some nos ultimos `respiro` s e volta CHEIA no fim, sem rampa
+    sus = [(saida(a0), saida(a1), (r_[0] if r_ else 0.0)) for (a0, a1, *r_) in getattr(P, 'ABAFA', [])]
+    for (s0, s1, _d) in sus: k = np.maximum(k, np.clip((t - s0 + 0.05) / 0.35, 0, 1) * (t < s1))
+    m = m * (1 - k[:, None]) + mb * k[:, None] * 1.25                      # abafada nos indicadores e no suspense
+    for (_s0, s1, d) in sus:
+        if d > 0: m = m * (1 - 0.85 * np.clip((t - s1 + d) / d, 0, 1) * (t < s1))[:, None]
     g = 10 ** ((getattr(P, 'TRILHA_LUFS', -32) - lufs(m[:int(T_FALA * SR)])) / 20)
     env = np.full(N, g)
     for (tt, *_r) in PRINCIPAIS: env *= 1 + 0.35 * np.exp(-((t - tt) / 0.35) ** 2)
+    for (_s0, s1, _d) in sus: env *= 1 + 0.45 * np.exp(-((t - s1 - 0.25) / 0.45) ** 2)                      # a volta do suspense cresce
     env *= 10 ** (9 * np.clip((t - T_FALA + 0.15) / 0.5, 0, 1) / 20)       # cartela: trilha cheia
     env *= np.clip((NT / FPS - t) / 1.1, 0, 1)
     m = m * env[:, None]
@@ -528,6 +542,7 @@ def audio(saida_wav):
         for nome, tp in d['tempos'].items():
             if nome != '_pulso': poe('tr_16.wav', tp - 0.04, -24, 0.20)          # clique em cada ponto
     poe('tr_18.wav', T_FALA + 0.12, -13, 0.17)                                   # impacto no logo
+    for (_s0, s1, _d) in sus: poe('tr_13.wav', s1, -18, 0.51)                    # impacto grave na volta do suspense
     for i, tc in enumerate(CORTES):                                              # swish baixo nos zooms de corte que fecham
         if ZOOMS[i + 1] > 1 and not em_cob(tc) and not em_ind(tc) and all(abs(tc - tt) > 0.5 for (tt, *_r) in TRANS):
             poe('tr_08.wav', tc, -27, 0.12)

@@ -55,8 +55,10 @@ js = f'{R}/revisa.json'
 subprocess.run([WH, f'{SRC}/transcreve.py', V, js], capture_output=True)
 def norm(w): return ''.join(c for c in unicodedata.normalize('NFD', w.lower()) if c.isalnum() and not unicodedata.combining(c))
 rv = json.load(open(js)); ouvido = [norm(w['word']) for s in rv['segments'] for w in s.get('words', [])]
-fr = json.load(open(FALA_JSON)); orig = [(w['start'], norm(w['word'])) for s in fr['segments'] for w in s.get('words', [])
-                                         if any(a - 0.02 <= w['start'] and w['end'] <= b + 0.05 for a, b in P.SEGS)]
+CR = getattr(P, 'CORRIGE', {})                             # compara com o texto da LEGENDA (ja corrigido), pelo meio da palavra como o motor
+fr = json.load(open(FALA_JSON)); orig = [(w['start'] + 0.0001 * n, norm(pw)) for s in fr['segments'] for w in s.get('words', [])
+                                         if any(a - 0.02 <= (w['start'] + w['end']) / 2 <= b + 0.05 for a, b in P.SEGS)
+                                         for n, pw in enumerate(CR.get(w['word'].strip(), w['word'].strip()).split())]
 orig += [(ti + 0.001 * n, norm(pw)) for (ti, pals) in getattr(P, 'INSERE', []) for n, pw in enumerate(pals)]   # fala baixa que o Whisper do bruto perdeu
 orig = [w for _t, w in sorted(orig, key=lambda x: x[0])]   # estavel: empate de tempo mantem a ordem falada
 import difflib

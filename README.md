@@ -1,8 +1,9 @@
 # propulse-video: skill do Claude para os Reels da Propulse
 
-Padrão de edição dos Reels da Propulse (academia e assessoria de corrida Propulse Run, BH). Dois vídeos aprovados pelo cliente em 21/12/2026 viraram os dois modelos da skill:
+Padrão de edição dos Reels da Propulse (academia e assessoria de corrida Propulse Run, BH). Três vídeos aprovados em dezembro de 2026 viraram os três modelos da skill:
 - **dica** (P1, "Dica de professor – correr"): o professor explica o exercício para a câmera. Aprovado com "FICOU EXCELENTE... Ficou perfeito".
 - **entrevista** (P4, "Entrevista com aluno"): o professor pergunta ao aluno o exercício que ele mais gosta e o que mais odeia. Aprovado com "pode subir".
+- **novidades** (P2, anúncio de novidades): um take por assunto, com duas pessoas. O motor emenda os takes, iguala as vozes e monta o suspense antes da revelação. Aprovado com "aprovado pode subir".
 
 A edição cobre:
 - voz limpa pelo isolador de voz da Apple;
@@ -11,7 +12,8 @@ A edição cobre:
 - coberturas sem rosto;
 - os **indicadores**: pontos verde-menta nas articulações, que entram na palavra dita, achados pela detecção de corpo do Vision. Eles aparecem num quadro parado ou **acompanhando o exercício em câmera lenta**;
 - transições e sons do pacote CapCut;
-- trilha dinâmica do banco grátis do Magnific, com a virada no momento certo;
+- trilha dinâmica do banco grátis do Magnific, com a virada no momento certo e o suspense antes de uma revelação;
+- vários takes num vídeo só, com cor própria para o take de outra luz;
 - legenda dinâmica;
 - cartela com o logo e capa;
 - revisão medida (sincronia trecho a trecho, emendas, volume e retranscrição) e entrega no POSTAR e no Trello.
@@ -49,8 +51,9 @@ Rode `git pull` dentro de `~/.claude/skills/propulse-video`.
 - `SKILL.md`: o fluxo, do card ao Trello, e as regras aprendidas, com o porquê de cada uma.
 - `scripts/`:
   - o motor e os ajudantes;
-  - `projeto_novo.py --modelo dica|entrevista` cria o projeto;
-  - `modelo_roteiro.py` (P1) e `modelo_entrevista.py` (P4) são os exemplos preenchidos.
+  - `projeto_novo.py --modelo dica|entrevista|novidades` cria o projeto;
+  - `ve_takes.py` mostra as frases e os quadros de cada take sem ocupar o disco;
+  - `modelo_roteiro.py` (P1), `modelo_entrevista.py` (P4) e `modelo_novidades.py` (P2) são os exemplos preenchidos.
 - `references/`:
   - `indicadores.md`: o parado e o em movimento, e as ideias para ir além;
   - `identidade.md`;
