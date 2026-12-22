@@ -10,7 +10,7 @@ V = os.path.abspath(sys.argv[1]); out = []; ruim = []
 def diz(s, erro=False):
     out.append(('ERRO  ' if erro else '      ') + s); print(('ERRO  ' if erro else '      ') + s, flush=True)
     if erro: ruim.append(s)
-pc = json.load(open(f'{E}/verify/pecas.json')); PECAS, P0, VEL = pc['pecas'], pc['P0'], pc['vel']
+pc = json.load(open(f'{E}/verify/pecas.json', encoding='utf-8')); PECAS, P0, VEL = pc['pecas'], pc['P0'], pc['vel']
 
 # 1. sincronia: voz (stem) x voz limpa do bruto, trecho por trecho; e video final x stem
 iso = le_wav(A_ISO); voz = le_wav(f'{R}/stem_voz.wav')
@@ -35,6 +35,8 @@ diz(f'sincronia: voz x bruto pior trecho {pior} ms | video final x voz pior trec
 en = energia_10ms(iso); com_som, perto = [], []
 for i, (q0, q1) in enumerate(PECAS):
     e0, e1 = en[int(q0 / FPS * 100)], en[min(len(en) - 1, int(q1 / FPS * 100) - 1)]
+    if i and PECAS[i - 1][1] == q0: e0 = -99               # DIVIDE: o zoom troca, mas o som segue sem corte
+    if i + 1 < len(PECAS) and PECAS[i + 1][0] == q1: e1 = -99
     item = (i, round(q0 / FPS, 2), round(q1 / FPS, 2), round(float(e0)), round(float(e1)))
     if max(e0, e1) > -50: com_som.append(item)            # -50 = limite de fala do motor
     elif max(e0, e1) > -55: perto.append(item)
@@ -54,9 +56,9 @@ diz(f'voz: fala (p90) {np.percentile(e, 90):.0f} dBFS, fundo nas pausas (p10) {n
 js = f'{R}/revisa.json'
 subprocess.run([WH, f'{SRC}/transcreve.py', V, js], capture_output=True)
 def norm(w): return ''.join(c for c in unicodedata.normalize('NFD', w.lower()) if c.isalnum() and not unicodedata.combining(c))
-rv = json.load(open(js)); ouvido = [norm(w['word']) for s in rv['segments'] for w in s.get('words', [])]
+rv = json.load(open(js, encoding='utf-8')); ouvido = [norm(w['word']) for s in rv['segments'] for w in s.get('words', [])]
 CR = getattr(P, 'CORRIGE', {})                             # compara com o texto da LEGENDA (ja corrigido), pelo meio da palavra como o motor
-fr = json.load(open(FALA_JSON)); orig = [(w['start'] + 0.0001 * n, norm(pw)) for s in fr['segments'] for w in s.get('words', [])
+fr = json.load(open(FALA_JSON, encoding='utf-8')); orig = [(w['start'] + 0.0001 * n, norm(pw)) for s in fr['segments'] for w in s.get('words', [])
                                          if any(a - 0.02 <= (w['start'] + w['end']) / 2 <= b + 0.05 for a, b in P.SEGS)
                                          for n, pw in enumerate(CR.get(w['word'].strip(), w['word'].strip()).split())]
 orig += [(ti + 0.001 * n, norm(pw)) for (ti, pals) in getattr(P, 'INSERE', []) for n, pw in enumerate(pals)]   # fala baixa que o Whisper do bruto perdeu
@@ -69,18 +71,18 @@ diz(f'retranscricao: {len(dif)} diferencas (cada uma: transcrever o MESMO trecho
 for t, a, b in dif: diz(f'   {t}: original "{a}" -> ouvido "{b}"')
 
 # 5. legenda
-legs = json.load(open(f'{E}/verify/legendas.json'))
+legs = json.load(open(f'{E}/verify/legendas.json', encoding='utf-8'))
 curtas = [(round(a, 2), ' '.join(p)) for a, b, p in legs if b - a < 0.38]
 diz(f'legendas: {len(legs)} blocos; curtas (< 0,38 s): {curtas or "nenhuma"}', bool(curtas))
 
 # 6. rosto calado debaixo da voz: nada de rosto nas coberturas e nos indicadores
 d = f'{R}/rev_fr'; os.makedirs(d, exist_ok=True)
 for f in os.listdir(d): os.remove(f'{d}/{f}')
-mapa = json.load(open(f'{E}/verify/mapa.json'))
+mapa = json.load(open(f'{E}/verify/mapa.json', encoding='utf-8'))
 ks = [k for k, m in enumerate(mapa) if m[0] in ('COBERTURA', 'INDICADOR')][::10]
 for k in ks:
     sh(['ffmpeg', '-v', 'error', '-y', '-ss', f'{k / FPS:.3f}', '-i', V, '-frames:v', '1', '-vf', 'scale=540:960', f'{d}/f_{k:05d}.jpg'])
-rost = sh([compila('rosto'), d]).stdout.splitlines() if ks else []
+rost = sh(ferr('rosto', d)).stdout.splitlines() if ks else []
 com_rosto = [ln.split()[0] for ln in rost if not ln.endswith('-') and float(ln.split()[3]) > 0.05]
 diz(f'rosto em cobertura/indicador: {com_rosto or "nenhum"} ({len(ks)} quadros olhados)', bool(com_rosto))
 
@@ -94,5 +96,5 @@ if tiras:
     sh(['ffmpeg', '-v', 'error', '-y'] + sum([['-i', f] for f in tiras], []) +
        ['-filter_complex', ''.join(f'[{i}]' for i in range(len(tiras))) + f'vstack=inputs={len(tiras)}' if len(tiras) > 1 else 'null',
         f'{E}/verify/transicoes.jpg'])
-open(f'{E}/verify/revisao.txt', 'w').write('\n'.join(out) + '\n')
+open(f'{E}/verify/revisao.txt', 'w', encoding='utf-8').write('\n'.join(out) + '\n')
 print('\nRESULTADO:', 'TEM ERRO, nao mande' if ruim else 'medicoes ok. Agora OLHE verify/folha.jpg e verify/transicoes.jpg antes de mandar.')

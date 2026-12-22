@@ -54,6 +54,9 @@ def voz_em(a, b):
             if j - k < 9 and k - 1 - p >= 20 and q - j >= 20: v[k:j] = False
             k = j
         else: k += 1
+    if len(v) and v[0] and i0 >= 3 and (ENER[i0 - 3:i0] > LIM).all():      # o trecho comeca em cima da CAUDA da palavra de antes
+        j = next((n for n in range(len(v)) if not v[n]), len(v)); q = next((n for n in range(j, len(v)) if v[n]), len(v))
+        if j < 25 and q - j >= 20: v[:j] = False                           # < 0,25 s e silencio depois: nao e fala deste trecho
     return [a + k / 100 for k in range(len(v))], v
 def fim_real(b):
     """se a voz ainda soa em b, estende ate o silencio (sem pegar a proxima fala)"""
@@ -109,7 +112,7 @@ def saida(t):
 # ---------------------------------------------------------------- 2. rosto
 def carrega_rostos():
     ts, cx, cy = [], [], []
-    for ln in open(ROSTOS):
+    for ln in open(ROSTOS, encoding='utf-8'):
         p = ln.split()
         if len(p) < 5: continue
         k = int(p[0][2:7]) - 1; x, y, w, h = map(float, p[1:5])
@@ -131,14 +134,17 @@ for ind in P.INDICADORES:
     d = dict(ind); d['t0'], d['t1'] = saida(ind['inicio']), saida(ind['fim']); INDS.append(d)
 TITULOS = [(tit, t + 0.30, t + 2.9) for (t, tit) in SECOES if tit]
 TITULOS += [(tit, saida(t) + 0.30, saida(t) + 2.9) for (t, tit) in getattr(P, 'TITULOS_EXTRA', [])]   # titulo sem transicao
+ROSTO_X = {}
 def faz_zooms():
     """alterna aberto/medio a cada peca; ZOOM_EM=[(tempo no bruto, zoom)] fixa o zoom da peca que contem o tempo
     (a piada FECHA o quadro) e as pecas de antes alternam a partir dela"""
     outro = lambda z: 1.0 if z > 1.001 else Z_MED
     zs = [None] * len(PECAS)
-    for (tt, zz) in getattr(P, 'ZOOM_EM', []):
+    for (tt, zz, *xx) in getattr(P, 'ZOOM_EM', []):          # 3o item opcional: onde esta o rosto (0 a 1 da largura), se o zoom foi pra pessoa errada
         for i, (q0, q1) in enumerate(PECAS):
-            if q0 <= tt * FPS < q1: zs[i] = zz
+            if q0 <= tt * FPS < q1:
+                zs[i] = zz
+                if xx: ROSTO_X[i] = xx[0]
     fixos = [i for i, z in enumerate(zs) if z is not None]
     for i in reversed(fixos):
         j = i - 1
@@ -169,7 +175,7 @@ class LeitorA:
         q0, q1 = PECAS[i]
         if self.chave != (i, z) or self.prox is None or q < self.prox:
             if self.p: self.p.kill()
-            fx, fy = rosto_medio(q0, q1); cw, ch = 1440 / z, 2560 / z
+            fx, fy = rosto_medio(q0, q1); fx = ROSTO_X.get(i, fx); cw, ch = 1440 / z, 2560 / z
             left = 0 if z <= 1.001 else min(max(fx * 1440 - cw / 2, 0), 1440 - cw)
             top = 0 if z <= 1.001 else min(max(fy * 2560 - 0.28 * ch, 0), 2560 - ch)
             vf = (f"select=between(n\\,{q}\\,{q1 - 1}),setpts=N/(30000/1001)/TB,"
@@ -244,14 +250,14 @@ def clipe_movimento(d, n):
     vel = d.get('vel', 1.0); nq = int((d['t1'] - d['t0']) * FPS) + 8
     arq, ch = f'{R}/mov_{n}.mp4', f'{R}/mov_{n}.json'
     chave = dict(arquivo=d['arquivo'], segundo=d['segundo'], vel=vel, nq=nq, cor=COR, ajuste=d.get('ajuste'))
-    if os.path.exists(arq) and os.path.exists(ch) and json.load(open(ch)) == chave: return arq
+    if os.path.exists(arq) and os.path.exists(ch) and json.load(open(ch, encoding='utf-8')) == chave: return arq
     vf = 'scale=2160:3840:flags=lanczos' + (f",{d['ajuste']}" if d.get('ajuste') else '')
     if vel < 0.999: vf += f',setpts=PTS/{vel},minterpolate=fps=30000/1001:mi_mode=mci:mc_mode=aobmc:me_mode=bidir:vsbmc=1'
     print(f'indicador em movimento: {d["arquivo"]} {d["segundo"]} s a {vel}x ...', flush=True)
     sh(['ffmpeg', '-v', 'error', '-y', '-ss', f"{d['segundo']:.3f}", '-t', f'{nq / FPS * vel + 0.4:.3f}', '-i', f"{BR}/{d['arquivo']}",
         '-an', '-vf', f'{vf},{COR}', '-r', '30000/1001', '-frames:v', str(nq), '-c:v', 'libx264', '-preset', 'fast', '-crf', '12',
         '-g', '1', '-pix_fmt', 'yuv420p', arq])
-    json.dump(chave, open(ch, 'w')); return arq
+    json.dump(chave, open(ch, 'w', encoding='utf-8')); return arq
 def prepara_movimento(d, n):
     """Vision em CADA quadro (corpo_pasta); segue o MESMO corpo por continuidade (gente passa na frente), tira saltos, suaviza;
     o recorte anda junto com o quadril (suave) e fica abaixo do queixo. Saida em d['mov']: recorte e pontos por quadro."""
@@ -260,7 +266,7 @@ def prepara_movimento(d, n):
     for f in os.listdir(pasta): os.remove(f'{pasta}/{f}')
     sh(['ffmpeg', '-v', 'error', '-y', '-i', arq, '-vf', f'scale={W}:{H}', '-q:v', '3', f'{pasta}/f_%05d.jpg'])
     quadros = {}
-    for ln in sh([compila('corpo_pasta'), pasta]).stdout.splitlines():
+    for ln in sh(ferr('corpo_pasta', pasta)).stdout.splitlines():
         p = ln.split()
         if len(p) != 6: continue
         quadros.setdefault(int(p[0][2:7]) - 1, {}).setdefault(int(p[1]), {})[p[2]] = (float(p[3]), float(p[4]), float(p[5]))
@@ -392,7 +398,7 @@ def encaixa(t, ate=0.8):
         if VOZ_E[k] > -45: return max(t, k / 100 - 0.03)
     return t
 def palavras_voz():
-    r = json.load(open(VOZ_JSON))
+    r = json.load(open(VOZ_JSON, encoding='utf-8'))
     return [[w['start'], w['end'], w['word'].strip()] for s in r['segments'] for w in s.get('words', [])]
 def _norm(w): return ''.join(c for c in unicodedata.normalize('NFD', w.lower()) if c.isalnum() and not unicodedata.combining(c))
 def legendas():
@@ -400,7 +406,7 @@ def legendas():
     global VOZ_E
     VOZ_E = energia_10ms(le_wav(VOZ))
     novo = palavras_voz()
-    r = json.load(open(FALA_JSON)); orig = []
+    r = json.load(open(FALA_JSON, encoding='utf-8')); orig = []
     for s in r['segments']:
         for w in s.get('words', []):
             if any(s0 - 0.02 <= (w['start'] + w['end']) / 2 <= s1 + 0.05 for s0, s1 in P.SEGS):   # pelo MEIO: o Whisper
@@ -559,10 +565,10 @@ def audio(saida_wav):
 def render(saida_mp4):
     voz_final(); legs = legendas(); tempos_indicadores()
     aud = f'{R}/mix.wav'; audio(aud)
-    json.dump(legs, open(f'{E}/verify/legendas.json', 'w'), ensure_ascii=False)
+    json.dump(legs, open(f'{E}/verify/legendas.json', 'w', encoding='utf-8'), ensure_ascii=False)
     json.dump(dict(pecas=PECAS, P0=[int(x) for x in P0], vel=VEL, t_fala=T_FALA, nt=NT, trans=[x[0] for x in PRINCIPAIS],
                    cobs=[[c[0], c[1], c[2], c[3], c[4]] for c in COBS], inds=[[d['t0'], d['t1']] for d in INDS]),
-              open(f'{E}/verify/pecas.json', 'w'))
+              open(f'{E}/verify/pecas.json', 'w', encoding='utf-8'))
     cache = {' '.join(p): img_legenda(p) for _a, _b, p in legs}
     tits = {t: img_titulo(t) for t, _a, _b in TITULOS}
     for n, d in enumerate(INDS):
@@ -613,7 +619,7 @@ def render(saida_mp4):
         enc.stdin.write(img.convert('RGB').tobytes())
         if k % 300 == 0: print('quadro', k, '/', NT, flush=True)
     enc.stdin.close(); enc.wait()
-    json.dump(mapa, open(f'{E}/verify/mapa.json', 'w'))
+    json.dump(mapa, open(f'{E}/verify/mapa.json', 'w', encoding='utf-8'))
     print('ok', saida_mp4, '| duracao', round(NT / FPS, 2), 's | pecas', len(PECAS), '| fala', round(T_FALA, 2), 's')
 
 if __name__ == '__main__':

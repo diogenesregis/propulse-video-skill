@@ -3,15 +3,24 @@
   $PY src/trilha.py busca "energetic workout" "fitness house"   -> lista ordenada por popularidade (so as gratis)
   $PY src/trilha.py baixa 6865 1412                              -> edit/audio/musica/<id>.mp3
   $PY src/trilha.py analisa audio/musica/6865.mp3                -> bpm e as VIRADAS (silencio curto + volta forte) com o segundo exato
-A chave vem do Keychain do Mac ("magnific-api-key"); nunca imprimir, gravar ou pedir no chat."""
+A chave vem do cofre do sistema (servico "magnific-api-key": Keychain no Mac, Gerenciador de Credenciais no Windows) ou da variavel
+MAGNIFIC_API_KEY; nunca imprimir, gravar em arquivo ou pedir no chat."""
 import os, sys, json, subprocess, urllib.request, urllib.parse, numpy as np
 from comum import E
 API = 'https://api.magnific.com/v1'
 def chave():
-    r = subprocess.run(['security', 'find-generic-password', '-s', 'magnific-api-key', '-w'], capture_output=True, text=True)
-    if r.returncode or not r.stdout.strip():
+    if os.environ.get('MAGNIFIC_API_KEY'): return os.environ['MAGNIFIC_API_KEY'].strip()
+    if sys.platform == 'darwin':
+        r = subprocess.run(['security', 'find-generic-password', '-s', 'magnific-api-key', '-w'], capture_output=True, text=True)
+        if r.returncode == 0 and r.stdout.strip(): return r.stdout.strip()
         raise SystemExit('sem chave do Magnific no Keychain. O usuario roda no Terminal: security add-generic-password -s magnific-api-key -a "$USER" -w')
-    return r.stdout.strip()
+    try:
+        import keyring                                # serve tambem a chave que as skills do Cabernet e da Prime ja guardaram
+        for quem in ('propulse', 'cab', 'prime', os.environ.get('USERNAME') or os.environ.get('USER') or ''):
+            k = keyring.get_password('magnific-api-key', quem)
+            if k: return k.strip()
+    except Exception: pass
+    raise SystemExit('sem chave do Magnific. O usuario roda no terminal dele: python -m keyring set magnific-api-key propulse   (e cola a chave quando pedir)')
 def get(url):
     req = urllib.request.Request(url, headers={'x-magnific-api-key': chave(), 'Accept-Language': 'pt-BR'})
     return json.loads(urllib.request.urlopen(req, timeout=120).read().decode())

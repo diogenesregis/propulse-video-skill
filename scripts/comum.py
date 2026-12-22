@@ -7,12 +7,18 @@ E = os.path.dirname(SRC)                                   # edit/
 PROJ = os.path.dirname(E)                                  # pasta do projeto (tem POSTAR/)
 sys.path.insert(0, SRC)
 import roteiro as P                                        # TODAS as decisoes do video
+# No Mac, as ferramentas da Apple (Swift). No Windows, as gratis do sem_mac.py. PROPULSE_SEM_MAC=1 testa no Mac o caminho do Windows.
+MAC = sys.platform == 'darwin' and not os.environ.get('PROPULSE_SEM_MAC')
+TXT = dict(text=True, encoding='utf-8', errors='replace')  # Windows: sem isso, acento em caminho ou em texto quebra a leitura
+for _s in (sys.stdout, sys.stderr):
+    if hasattr(_s, 'reconfigure'): _s.reconfigure(encoding='utf-8')
 
 R = P.RENDER                                               # disco interno: intermediarios e render
 BR = P.BRUTOS
 BIN = f'{R}/bin'
 os.makedirs(R, exist_ok=True); os.makedirs(BIN, exist_ok=True); os.makedirs(f'{E}/verify', exist_ok=True)
-WH = os.environ.get('WHISPER_PY', os.path.expanduser('~/Developer/whisper-venv/bin/python'))   # Python com mlx_whisper
+_wh = os.path.expanduser('~/Developer/whisper-venv/bin/python')
+WH = os.environ.get('WHISPER_PY') or (_wh if os.path.exists(_wh) else sys.executable)   # Python com mlx_whisper (Mac) ou faster-whisper
 
 W, H, FPS, SR = 1080, 1920, 30000 / 1001, 48000
 MINT, HIGH, LOW, MID, BRANCO = (173, 222, 207), (87, 87, 86), (240, 242, 244), (208, 208, 208), (255, 255, 255)
@@ -29,9 +35,14 @@ A_INT, A_WAV, A_ISO, ROSTOS = f'{R}/A_int.mp4', f'{R}/A_audio.wav', f'{R}/A_iso.
 FALA_JSON = f'{E}/verify/fala.json'
 
 def sh(cmd, ok=False):
-    r = subprocess.run(cmd, capture_output=True, text=True)
+    r = subprocess.run(cmd, capture_output=True, **TXT)
     if r.returncode and not ok: print(r.stderr[-2000:]); raise SystemExit(1)
     return r
+
+def abre_onedrive():
+    if sys.platform == 'darwin': subprocess.run(['open', '-a', 'OneDrive']); return
+    for p in (os.environ.get('LOCALAPPDATA', '') + '/Microsoft/OneDrive/OneDrive.exe', 'C:/Program Files/Microsoft OneDrive/OneDrive.exe'):
+        if os.path.exists(p): subprocess.Popen([p, '/background']); return
 
 def hidrata(arq):
     """arquivo so na nuvem do OneDrive: a 1a leitura pode dar 'Operation timed out' (P2). Le o comeco e tenta de novo"""
@@ -42,7 +53,7 @@ def hidrata(arq):
             return
         except OSError as e:
             print(f'   {os.path.basename(arq)}: {e.strerror}. Tentando de novo ...', flush=True)
-            subprocess.run(['open', '-a', 'OneDrive']); time.sleep(15)      # o app fecha sozinho as vezes
+            abre_onedrive(); time.sleep(15)                                 # o app fecha sozinho as vezes
     raise SystemExit(f'o OneDrive nao entregou {arq}: abra o app do OneDrive e rode de novo')
 
 def fonte(px, peso):
@@ -70,11 +81,11 @@ def grava_wav(arq, x):
 def lufs(x):
     """loudness integrado (EBU R128). Estereo medido como estereo (media dos canais erra ~3 dB)."""
     p = f'{R}/_lufs.wav'; grava_wav(p, x)
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', p, '-af', 'ebur128', '-f', 'null', '-'], capture_output=True, **TXT).stderr
     return float(r.split('Integrated loudness:')[1].split('I:')[1].split('LUFS')[0])
 
 def lufs_arq(arq):
-    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', arq, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, text=True).stderr
+    r = subprocess.run(['ffmpeg', '-hide_banner', '-i', arq, '-af', 'ebur128=peak=true', '-f', 'null', '-'], capture_output=True, **TXT).stderr
     i = float(r.split('Integrated loudness:')[1].split('I:')[1].split('LUFS')[0])
     pk = float(r.split('True peak:')[1].split('Peak:')[1].split('dBFS')[0]) if 'True peak:' in r else None
     return i, pk
@@ -89,3 +100,7 @@ def compila(nome):
     if not os.path.exists(b) or os.path.getmtime(b) < os.path.getmtime(f'{SRC}/{nome}.swift'):
         sh(['swiftc', '-O', '-o', b, f'{SRC}/{nome}.swift'])
     return b
+
+def ferr(nome, *args):
+    """o comando de uma ferramenta de voz, rosto, corpo ou nuvem. Mac: o programa em Swift (compila na 1a vez). Windows: sem_mac.py"""
+    return ([compila(nome)] if MAC else [sys.executable, f'{SRC}/sem_mac.py', nome]) + list(args)

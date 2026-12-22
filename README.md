@@ -6,11 +6,11 @@ Padrão de edição dos Reels da Propulse (academia e assessoria de corrida Prop
 - **novidades** (P2, anúncio de novidades): um take por assunto, com duas pessoas. O motor emenda os takes, iguala as vozes e monta o suspense antes da revelação. Aprovado com "aprovado pode subir".
 
 A edição cobre:
-- voz limpa pelo isolador de voz da Apple;
+- voz limpa (isolador da Apple no Mac, DeepFilterNet no Windows);
 - fala a 1,15x com as pausas encurtadas, e o silêncio antes da piada mantido;
 - zoom de corte com o rosto rastreado (abre aberto e fecha no rosto na piada);
 - coberturas sem rosto;
-- os **indicadores**: pontos verde-menta nas articulações, que entram na palavra dita, achados pela detecção de corpo do Vision. Eles aparecem num quadro parado ou **acompanhando o exercício em câmera lenta**;
+- os **indicadores**: pontos verde-menta nas articulações, que entram na palavra dita, achados pela detecção de corpo (Vision no Mac, MediaPipe no Windows). Eles aparecem num quadro parado ou **acompanhando o exercício em câmera lenta**;
 - transições e sons do pacote CapCut;
 - trilha dinâmica do banco grátis do Magnific, com a virada no momento certo e o suspense antes de uma revelação;
 - vários takes num vídeo só, com cor própria para o take de outra luz;
@@ -20,31 +20,24 @@ A edição cobre:
 
 ## Instalar (instruções para o Claude)
 
-O repositório é público: não precisa de login no GitHub. A skill depende do Mac, porque o isolador de voz e o Vision são da Apple.
+O repositório é público: não precisa de login no GitHub. Roda no **Windows** e no **Mac**, com ferramentas grátis.
 
 **1. Baixe a skill direto na pasta de skills.** O `SKILL.md` tem que ficar direto dentro de `~/.claude/skills/propulse-video/`.
-```bash
-git clone https://github.com/diogenesregis/propulse-video-skill ~/.claude/skills/propulse-video
-```
-Se a pasta já existir, entre nela e rode `git pull`.
+- Windows (PowerShell): `git clone https://github.com/diogenesregis/propulse-video-skill "$env:USERPROFILE\.claude\skills\propulse-video"`
+- Mac ou Git Bash: `git clone https://github.com/diogenesregis/propulse-video-skill ~/.claude/skills/propulse-video`
 
-**2. Prepare o Mac.**
-- `ffmpeg` e `ffprobe` no PATH.
-- Swift (Xcode ou Command Line Tools: `xcode-select --install`). As ferramentas `isola_voz`, `rosto`, `corpo`, `corpo_pasta` e `evict` se compilam sozinhas na 1ª vez.
-- Um Python 3 com numpy e Pillow, para o motor.
-- Um Python com mlx-whisper, para transcrever (chip Apple).
+**2. Prepare o computador** seguindo `references/instalacao.md`: Python, ffmpeg e o `python scripts/prepara_pc.py`, que instala, baixa e testa o resto. Só siga quando ele terminar em `TUDO PRONTO`.
 
-**3. O logo da Propulse não vai neste repositório.** O `projeto_novo.py` pega o logo branco da pasta do cliente no OneDrive da agência: `Identidade Visual Clientes/Propulse/ID Visual/branding/assinatura_visual/rgb/png`. Se não achar, copie `PRO_assinatura_visual_rgb_assinatura_visual_principal_branca.png` para `edit/marca` do projeto.
+**3. Chaves nunca no chat nem em arquivo da skill.** A do Magnific (trilha do banco grátis) fica no cofre do sistema. O Trello é opcional: sem as chaves, o card vai colado no chat.
 
-**4. Chaves (nunca no chat nem em arquivo da skill).**
-- Magnific: só o `trilha.py` usa, para buscar e baixar música do banco grátis. Ele lê a chave do Keychain. Se faltar, peça ao usuário para rodar ele mesmo no Terminal `security add-generic-password -s magnific-api-key -a "$USER" -w` e colar a chave.
-- Trello: o `trello.py` lê `TRELLO_API_KEY` e `TRELLO_TOKEN` de `~/Downloads/agente-mpc/.env`.
+**4. Use no mesmo chat.** Leia o `SKILL.md` inteiro logo depois de instalar ou atualizar e siga por ele. Não precisa abrir outra conversa.
 
-**5. Avise** que a skill só aparece numa conversa nova do Claude Code.
+## Atualizar (instruções para o Claude)
 
-## Atualizar
-
-Rode `git pull` dentro de `~/.claude/skills/propulse-video`.
+1. Dentro de `~/.claude/skills/propulse-video`, rode `git pull`. Se acusar mudança local (algum conserto feito na versão antiga), guarde com `git stash` e puxe de novo. Se a pasta não veio do git, renomeie a antiga e clone de novo.
+2. Rode `python scripts/prepara_pc.py` até dar `TUDO PRONTO`.
+3. Leia o `SKILL.md` inteiro de novo: o que estava neste chat é da versão antiga.
+4. Projeto começado na versão antiga: rode o `projeto_novo.py` na mesma pasta. Ele troca o motor e não mexe no `roteiro.py`.
 
 ## O que tem aqui
 
@@ -52,9 +45,11 @@ Rode `git pull` dentro de `~/.claude/skills/propulse-video`.
 - `scripts/`:
   - o motor e os ajudantes;
   - `projeto_novo.py --modelo dica|entrevista|novidades` cria o projeto;
+  - `prepara_pc.py` instala e testa tudo; `sem_mac.py` tem as ferramentas do Windows;
   - `ve_takes.py` mostra as frases e os quadros de cada take sem ocupar o disco;
   - `modelo_roteiro.py` (P1), `modelo_entrevista.py` (P4) e `modelo_novidades.py` (P2) são os exemplos preenchidos.
 - `references/`:
+  - `instalacao.md`: Windows e Mac;
   - `indicadores.md`: o parado e o em movimento, e as ideias para ir além;
   - `identidade.md`;
   - `revisao.md`;

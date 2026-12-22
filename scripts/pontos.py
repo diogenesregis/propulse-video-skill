@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""INDICADORES: acha as articulacoes num quadro (Vision do Mac, gratis) e escreve os pontos prontos pro roteiro.py.
+"""INDICADORES: acha as articulacoes num quadro (Vision no Mac, MediaPipe no Windows, gratis) e escreve os pontos prontos pro roteiro.py.
   $PY src/pontos.py C5418.MP4 7.5 --recorte "crop=1440:2560:640:1300"                -> pontos desse quadro
   $PY src/pontos.py C5418.MP4 --varre 5 9 --recorte "crop=1440:2560:640:1300"        -> varre o trecho e escolhe o melhor quadro
 Opcoes: --juntas arco,tornozelo,joelho,quadril (padrao)  --lado direito|esquerdo (o lado DO CORPO; padrao: o mais confiavel)
@@ -21,22 +21,29 @@ NOMES = {'tornozelo': ('foot_joint', 'Tornozelo'), 'joelho': ('leg_joint', 'Joel
 PALAVRA = {'arco': 'arco', 'tornozelo': 'tornozelo', 'joelho': 'joelho', 'quadril': 'quadril', 'ombro': 'ombro', 'cotovelo': 'cotovelo',
            'punho': 'punho', 'pescoco': 'pescoço', 'pelve': 'pelve', 'cabeca': 'cabeça'}
 juntas = [j.strip() for j in a.juntas.split(',')]
-corpo, rosto = compila('corpo'), compila('rosto')
 vf = (a.recorte + ',' if a.recorte else '') + f'scale={W}:{H}:flags=lanczos,{COR}'
 
+T_ATUAL = [0.0]
 def quadro(t, arq):
+    T_ATUAL[0] = t
     sh(['ffmpeg', '-v', 'error', '-y', '-ss', f'{t:.3f}', '-i', f'{BR}/{a.arquivo}', '-frames:v', '1', '-vf', vf, arq])
 def juntas_de(arq):
-    pts = {}
-    for ln in sh([corpo, arq], ok=True).stdout.splitlines():
+    pts, todo = {}, None
+    if not MAC and a.recorte:                 # o MediaPipe acerta mais vendo a pessoa inteira: acha no quadro todo e converte pro recorte
+        todo = f'{R}/_inteiro.png'; cw, ch, cx, cy = map(int, a.recorte.split('=')[1].split(':'))
+        sh(['ffmpeg', '-v', 'error', '-y', '-ss', f'{T_ATUAL[0]:.3f}', '-i', f'{BR}/{a.arquivo}', '-frames:v', '1', todo])
+    for ln in sh(ferr('corpo', todo or arq), ok=True).stdout.splitlines():
         p = ln.split()
-        if len(p) == 4: pts[p[0]] = (float(p[1]), float(p[2]), float(p[3]))
+        if len(p) != 4: continue
+        x, y = float(p[1]), float(p[2])
+        if todo: x, y = (x - cx) * W / cw, (y - cy) * H / ch
+        pts[p[0]] = (x, y, float(p[3]))
     return pts
 def tem_rosto(arq):
     d = f'{R}/_rosto1'; os.makedirs(d, exist_ok=True)
     for f in os.listdir(d): os.remove(f'{d}/{f}')
     Image.open(arq).convert('RGB').save(f'{d}/x.jpg')
-    ln = sh([rosto, d]).stdout.split()
+    ln = sh(ferr('rosto', d)).stdout.split()
     return len(ln) >= 5 and float(ln[3]) > 0.04
 def lado_de(pts):
     if a.lado: return 'right_' if a.lado.startswith('d') else 'left_'
@@ -62,7 +69,7 @@ else:
     seg = a.segundo
 quadro(seg, cand); pts = juntas_de(cand)
 if tem_rosto(cand): print('AVISO: tem ROSTO neste recorte. Desca o crop (mais y) ate o rosto sair.')
-s = lado_de(pts); print(f'quadro {a.arquivo} {seg:.2f} s | lado do corpo: {"direito" if s == "right_" else "esquerdo"}')
+s = lado_de(pts); print(f'quadro {a.arquivo} {seg:.2f} s | lado do corpo: {"direito" if s == "right_" else "esquerdo"} (se a perna do exercicio e a outra: --lado {"esquerdo" if s == "right_" else "direito"})')
 
 # pontos
 saida = []

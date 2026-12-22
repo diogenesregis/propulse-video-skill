@@ -4,7 +4,8 @@
                 o -ss do ffmpeg no bruto Sony errou 6+ quadros em alguns planos e tirou a boca do som (v2/v3 do P1 reprovadas).
                 Com varios takes, confere a emenda sozinho: 3 quadros de cada janela tem que ser os quadros certos do bruto.
   A_audio.wav - o som da fala, desde o zero (corte por amostra).
-  A_iso.wav   - a voz limpa pelo AUSoundIsolation da Apple (gratis). O atraso do AU (2704 amostras a 48 kHz) e medido e tirado.
+  A_iso.wav   - a voz limpa: AUSoundIsolation da Apple no Mac, DeepFilterNet no Windows (gratis). O atraso do filtro (2704 e 1440
+                amostras a 48 kHz) e medido e tirado.
                 Com varios takes, todos vao pro mesmo nivel de voz (as lapelas do P2 variavam 8 dB).
   rostos.txt  - o rosto de quem fala a 6 qps (Vision), pro zoom de corte enquadrar.
 uso: $PY src/prepara.py"""
@@ -19,7 +20,7 @@ src = f'{BR}/{J[0][0]}'
 cor_de = lambda k: (',' + P.FALA[k][3]) if VARIOS and len(P.FALA[k]) > 3 else ''     # filtro de cor so daquele take
 # mudou a FALA ou a cor -> refaz a imagem e o rosto; mudaram as janelas -> refaz o som (mexer na cor nao refaz o som)
 chave = dict(v=json.dumps([P.FALA, COR]), a=json.dumps([list(j[:3]) for j in P.FALA] if VARIOS else P.FALA))
-CH = f'{R}/fala_chave.json'; ant = json.load(open(CH)) if os.path.exists(CH) else (None if VARIOS else chave)
+CH = f'{R}/fala_chave.json'; ant = json.load(open(CH, encoding='utf-8')) if os.path.exists(CH) else (None if VARIOS else chave)
 mudou = {k: not ant or ant.get(k) != chave[k] for k in chave}
 ult = max(os.path.getmtime(f'{BR}/{a}') for (a, *_r) in J)
 novo = lambda arq, k: mudou[k] or not os.path.exists(arq) or os.path.getmtime(arq) < ult
@@ -74,9 +75,8 @@ if novo(A_WAV, 'a'):
         grava_wav(A_WAV, np.concatenate(partes))
 
 if novo(A_ISO, 'a'):
-    print('voz limpa (AUSoundIsolation) ...', flush=True)
-    iso = compila('isola_voz'); cru = f'{R}/A_iso_cru.wav'
-    sh([iso, A_WAV, cru, '100'])
+    print('voz limpa', '(AUSoundIsolation) ...' if MAC else '(DeepFilterNet) ...', flush=True)
+    cru = f'{R}/A_iso_cru.wav'; sh(ferr('isola_voz', A_WAV, cru, '100'))
     a, b = le_wav(A_WAV), le_wav(cru)
     atrasos = []
     for c in np.linspace(2, max(3, len(a) / SR - 5), 5):
@@ -97,12 +97,12 @@ if novo(A_ISO, 'a'):
     grava_wav(A_ISO, out)
 
 if novo(ROSTOS, 'v'):
-    print('rosto (Vision) ...', flush=True)
+    print('rosto', '(Vision) ...' if MAC else '(YuNet) ...', flush=True)
     d = f'{R}/rosto_fr'; os.makedirs(d, exist_ok=True)
     for f in os.listdir(d): os.remove(f'{d}/{f}')
     sh(['ffmpeg', '-v', 'error', '-y', '-i', A_INT, '-vf', 'fps=6,scale=540:960', '-q:v', '4', f'{d}/f_%05d.jpg'])
-    out = sh([compila('rosto'), d]).stdout
-    open(ROSTOS, 'w').write(out)
+    out = sh(ferr('rosto', d)).stdout
+    open(ROSTOS, 'w', encoding='utf-8').write(out)
     print('rosto achado em', sum(1 for l in out.splitlines() if not l.endswith('-')), 'de', len(out.splitlines()), 'amostras')
-json.dump(chave, open(CH, 'w'))
+json.dump(chave, open(CH, 'w', encoding='utf-8'))
 print('ok. Proximo: $WH src/transcreve.py (fala) e escolher os SEGS no roteiro.py')

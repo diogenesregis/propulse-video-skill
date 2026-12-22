@@ -1,6 +1,6 @@
 ---
 name: propulse-video
-description: Edição dos Reels da Propulse (academia e assessoria de corrida Propulse Run em BH, unidades Santo Antônio e Santa Lúcia) no padrão aprovado pelo cliente. Três modelos: dica do professor, entrevista com aluno e novidades (vários takes, mais de uma pessoa). Cobre voz limpa pelo isolador da Apple, fala a 1,15x, zoom de corte com o rosto rastreado, coberturas sem rosto, os INDICADORES (pontos verde-menta nas articulações, parados ou acompanhando o exercício), transições e sons do CapCut, trilha do banco grátis do Magnific com virada e suspense, legenda com palavra-chave em menta, cor sem branco estourado, cartela, capa, revisão medida e entrega no POSTAR e no Trello. Use SEMPRE que o pedido envolver vídeo, Reels, corte, legenda, trilha, capa ou card do Trello da Propulse (ou Propulse Run, "a academia", dica de professor, entrevista com aluno, novidades da academia, exercício de corrida), mesmo sem citar a skill.
+description: Edição dos Reels da Propulse (academia e assessoria de corrida Propulse Run em BH, unidades Santo Antônio e Santa Lúcia) no padrão aprovado pelo cliente. Três modelos: dica do professor, entrevista com aluno e novidades (vários takes, mais de uma pessoa). Roda no Windows e no Mac. Cobre voz limpa, fala a 1,15x, zoom de corte com o rosto rastreado, coberturas sem rosto, os INDICADORES (pontos verde-menta nas articulações, parados ou acompanhando o exercício), transições e sons do CapCut, trilha do banco grátis do Magnific com virada e suspense, legenda com palavra-chave em menta, cor sem branco estourado, cartela, capa, revisão medida e entrega no POSTAR e no Trello. Use SEMPRE que o pedido envolver vídeo, Reels, corte, legenda, trilha, capa ou card do Trello da Propulse (ou Propulse Run, "a academia", dica de professor, entrevista com aluno, novidades da academia, exercício de corrida), mesmo sem citar a skill.
 ---
 
 # Reels da Propulse
@@ -21,12 +21,12 @@ As decisões de cada vídeo ficam em `edit/src/roteiro.py`. O resto de `src/` é
 
 ## Fluxo
 
-Neste Mac, dois Pythons e o Swift (as ferramentas do Vision e do isolador se compilam sozinhas na 1ª vez):
-- `PY=~/.claude/skills/video-use/.venv/bin/python` (numpy + Pillow): todo o resto;
-- `WH=~/Developer/whisper-venv/bin/python` (mlx_whisper): só o `transcreve.py`. O motor chama sozinho.
+Roda no Windows e no Mac (`references/instalacao.md`). No computador novo, ou depois de atualizar a skill, rode `python scripts/prepara_pc.py` até dar `TUDO PRONTO`.
+- **Windows:** `PY=python` e `WH=python`. A voz, o rosto e o corpo saem do `sem_mac.py`, com ferramentas grátis; o motor chama sozinho.
+- **Mac do Diógenes:** `PY=~/.claude/skills/video-use/.venv/bin/python` (numpy + Pillow) para tudo e `WH=~/Developer/whisper-venv/bin/python` (mlx_whisper) só para o `transcreve.py`. As ferramentas da Apple, em Swift, se compilam sozinhas na 1ª vez.
 
 **0. Card e plano.**
-- `$PY src/trello.py le <card>`: capa, legenda, de qual tema da pasta é o vídeo, comentários do Luís. A redatora pode trocar o card inteiro no meio do trabalho, por isso releia antes de editar.
+- `$PY src/trello.py le <card>`: capa, legenda, de qual tema da pasta é o vídeo, comentários do Luís. Sem as chaves do Trello no computador, peça o texto do card no chat. A redatora pode trocar o card inteiro no meio do trabalho, por isso releia antes de editar.
   - O endereço do card guarda o nome antigo. No P2 o link dizia "21 a 27/12 - P1" e o card já era o P2 da semana seguinte: vale o nome de agora.
   - Se o vídeo vem de um roteiro em outro card, leia os dois.
 - Pasta com vários takes: crie o projeto (passo 1) e rode `$PY src/ve_takes.py "<pasta do tema>"`. Ele mostra as frases e os quadros de cada take sem ocupar o disco. Escolha por ali e baixe só os escolhidos. A pasta `TAKES` do mês serve de cobertura.
@@ -50,7 +50,7 @@ Neste Mac, dois Pythons e o Swift (as ferramentas do Vision e do isolador se com
 - O disco interno é pequeno e o HD externo sai do Mac, então nada pode depender dele.
 - Os brutos são Sony 4K **vertical** (rotação 90 no metadado), H.264, 29,97 qps, com lapela gravando direto na câmera.
 
-**3. Intermediários.** `$PY src/prepara.py` gera o take inteiro todo em quadro-chave (corte por índice), a voz limpa (AUSoundIsolation; mostra o ruído antes e depois) e o rosto a 6 qps.
+**3. Intermediários.** `$PY src/prepara.py` gera o take inteiro todo em quadro-chave (corte por índice), a voz limpa (mostra o ruído antes e depois) e o rosto a 6 qps.
 - Com vários takes, ele emenda tudo num **take virtual**, põe todos no mesmo nível de voz e confere a emenda com o bruto ("quadros de diferença": tem que ser tudo 0).
 - Daí em diante, todo tempo do roteiro é o do take virtual, o mesmo do `fala_frases.txt`.
 
@@ -68,7 +68,7 @@ Neste Mac, dois Pythons e o Swift (as ferramentas do Vision e do isolador se com
 - Opções de montagem:
   - `PAUSA_FICA`: a pausa que fica inteira (o silêncio antes da piada);
   - `DIVIDE`: troca o zoom de corte sem tirar nada;
-  - `ZOOM_EM`: fixa o zoom de uma peça (o 1º plano abre aberto; a piada fecha no rosto);
+  - `ZOOM_EM`: fixa o zoom de uma peça (o 1º plano abre aberto; a piada fecha no rosto). O 3º item, opcional, diz onde está o rosto (0 a 1 da largura), se o zoom foi para a pessoa errada;
   - `INSERE`: fala baixa que o Whisper do bruto perdeu, só com prova na energia;
   - `ABAFA`: suspense antes de uma revelação. A trilha abafa, some por 0,3 s e volta cheia com um impacto;
   - `TITULOS_EXTRA`: título sem transição. No suspense, a seção entra SEM título, e o título só aparece na revelação;
@@ -104,14 +104,14 @@ Depois **olhe** `verify/folha.jpg` e `verify/transicoes.jpg`. Dizer "revisei" se
 - Mande uma prévia em 720p (< 30 MB) com SendUserFile e a pergunta de aprovação no topo, em 1 a 3 linhas.
 - Versão reprovada vai para a subpasta `_vN (reprovada)`.
 
-**10. Trello, só depois do OK.** `$PY src/trello.py sobe <card> <reels.mp4> <capa.png>`. Anexa os dois, põe a capa como imagem do card e leva o card pro topo de PARA APROVAÇÃO; o quadro RADAMÉS - AUDIOVISUAL não tem PRA REVISÃO.
+**10. Trello, só depois do OK.** `$PY src/trello.py sobe <card> <reels.mp4> <capa.png>` (sem as chaves, a própria pessoa anexa pelo site). Anexa os dois, põe a capa como imagem do card e leva o card pro topo de PARA APROVAÇÃO; o quadro RADAMÉS - AUDIOVISUAL não tem PRA REVISÃO.
 
 ## Regras aprendidas (e o porquê)
 
 - **Sincronia por índice de quadro.** O `-ss` do ffmpeg no bruto Sony errou 6 quadros ou mais em alguns planos e acertou em outros (v2 e v3 reprovadas: "problemas graves de sincronização", "ladeira abaixo"). O motor corta o take por índice (`A_int`) e o som por amostra. Medir um ponto só enganou: o `revisa.py` mede todos.
 - **Voz por cima de rosto calado lê como dessincronia.** A cobertura sob a fala é sempre pé, perna, mão ou objeto. O quadro dos indicadores também é recortado sem o rosto.
 - **O Whisper adianta 0,2 a 0,5 s.** Corte, fim de frase e entrada da legenda vêm da energia da voz limpa. O fim cru do Whisper comia "posterior." e "anterior.".
-- **Áudio: isolador da Apple, não afftdn.** O afftdn não bastou ("áudio horrível, muito ruído"). O AUSoundIsolation tira ~22 dB do fundo e quase nada da fala. A voz fica em −16 LUFS, a trilha 15 a 18 LU abaixo e o master em −14 LUFS com limitador. O loudness de estéreo se mede em estéreo: a média dos canais erra ~3 dB e deixou a trilha alta.
+- **Áudio: isolador de voz de verdade, não afftdn.** O afftdn não bastou ("áudio horrível, muito ruído"). O AUSoundIsolation (Mac) tira ~22 dB do fundo e quase nada da fala. O DeepFilterNet (Windows) deixa as pausas em −90 dB, com o timbre igual ao do bruto e sem perder palavra. A voz fica em −16 LUFS, a trilha 15 a 18 LU abaixo e o master em −14 LUFS com limitador. O loudness de estéreo se mede em estéreo: a média dos canais erra ~3 dB e deixou a trilha alta.
 - **Dinâmica = contraste, não enfeite.** O que funcionou:
   - a virada da trilha cai na entrada do exercício;
   - a trilha fica abafada nos indicadores e abre na cartela;
@@ -147,6 +147,7 @@ Identidade, medidas, histórico e sons: `references/identidade.md`, `references/
 
 - `scripts/`:
   - `projeto_novo.py`;
+  - `prepara_pc.py` (instala, baixa e testa tudo) e `sem_mac.py` (voz, rosto, corpo e nuvem no Windows);
   - `modelo_roteiro.py` (modelo `dica`): o P1 aprovado, preenchido;
   - `modelo_entrevista.py` (modelo `entrevista`): o P4 aprovado, preenchido;
   - `modelo_novidades.py` (modelo `novidades`): o P2 aprovado, com os números reais e os textos neutros;
@@ -159,6 +160,7 @@ Identidade, medidas, histórico e sons: `references/identidade.md`, `references/
   - o logo branco (assinatura e símbolo);
   - o pacote CapCut: quick_whoosh, woosh_5, woosh_9, item_15 e os 19 sons tr_01–tr_19.
 - `references/`:
+  - `instalacao.md`: Windows e Mac, e o que muda de um pro outro;
   - `indicadores.md`: os dois jeitos aprovados e o que ainda explorar;
   - `identidade.md`;
   - `revisao.md`;

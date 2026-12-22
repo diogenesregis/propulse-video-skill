@@ -1,13 +1,21 @@
 # -*- coding: utf-8 -*-
-"""Trello pela API (chave e token pessoais do Diogenes em ~/Downloads/agente-mpc/.env; nunca imprimir).
+"""Trello pela API. Chave e token: ~/Downloads/agente-mpc/.env (Mac do Diogenes), variaveis TRELLO_API_KEY e TRELLO_TOKEN, ou o cofre do
+sistema (python -m keyring set trello TRELLO_API_KEY, e o mesmo com TRELLO_TOKEN). Nunca imprimir. Sem elas, o card vai colado no chat.
   $PY src/trello.py le <card>                          -> titulo, lista, etiquetas, descricao (capa, legenda, video), anexos, comentarios
   $PY src/trello.py sobe <card> <video.mp4> <capa.png> -> SO depois do OK dele: anexa video e capa, poe a capa como imagem do card
                                                          e leva o card pro topo de PARA APROVACAO (ou PRA REVISAO, se o quadro tiver)"""
 import os, sys, json, uuid, mimetypes, urllib.request, urllib.parse
-env = {}
-for l in open(os.path.expanduser('~/Downloads/agente-mpc/.env'), encoding='utf-8'):
+if hasattr(sys.stdout, 'reconfigure'): sys.stdout.reconfigure(encoding='utf-8')      # o card tem emoji
+env = {}; _arq = os.path.expanduser('~/Downloads/agente-mpc/.env')
+for l in (open(_arq, encoding='utf-8') if os.path.exists(_arq) else []):
     l = l.strip()
     if '=' in l and not l.startswith('#'): k, v = l.split('=', 1); env[k.strip()] = v.strip().strip('"').strip("'")
+for n in ('TRELLO_API_KEY', 'TRELLO_TOKEN'):
+    if not env.get(n):
+        try: import keyring; env[n] = os.environ.get(n) or keyring.get_password('trello', n)
+        except Exception: env[n] = os.environ.get(n)
+    if not env[n]: raise SystemExit('sem acesso ao Trello neste computador. Peca pra colarem no chat o texto do card (CAPA, LEGENDA e VIDEO). '
+                                    'Depois do OK, a propria pessoa anexa o video e a capa no card, pelo site.')
 AUTH = {'key': env['TRELLO_API_KEY'], 'token': env['TRELLO_TOKEN']}; Q = urllib.parse.urlencode(AUTH)
 def get(p, **kw): return json.load(urllib.request.urlopen(f'https://api.trello.com/1/{p}?{Q}&' + urllib.parse.urlencode(kw), timeout=120))
 def put(p, **kw):
